@@ -4,6 +4,29 @@ All notable changes to Bosstro are documented here, newest first. This file is
 written by the release workflow (docs/RELEASING.md) — do not edit it by hand.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2026-11-28
+
+### ✨ Features
+
+- **notifications:** ring when a dispute is opened on your node ([#72](https://github.com/MostroP2P/bosstro/pull/72)) by @Catrya
+- **core:** catch up with the relays when the app returns to the foreground ([#71](https://github.com/MostroP2P/bosstro/pull/71)) by @Catrya
+- **chat:** notify the party when the solver sends a message ([#60](https://github.com/MostroP2P/bosstro/pull/60)) by @Catrya
+
+### 🐛 Bug Fixes
+
+- **orders:** say the node fee shown is what each party pays ([#67](https://github.com/MostroP2P/bosstro/pull/67)) by @Catrya
+- **test:** build and run the web storage tests again ([#64](https://github.com/MostroP2P/bosstro/pull/64)) by @21Mill
+- show the node's answer and a sent message without waiting for the slowest relay ([#58](https://github.com/MostroP2P/bosstro/pull/58)) by @Catrya
+
+### 📚 Documentation
+
+- add a contributing guide ([#65](https://github.com/MostroP2P/bosstro/pull/65)) by @Catrya
+- point to AGENTS.md, not the local CLAUDE.md ([#66](https://github.com/MostroP2P/bosstro/pull/66)) by @Forte11Cuba
+
+### 👷 Build & CI
+
+- **android:** set up Firebase and the notification channel for dispute pushes ([#70](https://github.com/MostroP2P/bosstro/pull/70)) by @Catrya
+
 ## [0.1.2] - 2026-11-17
 
 ### ✨ Features
