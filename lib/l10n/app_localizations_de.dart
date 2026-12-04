@@ -1067,6 +1067,36 @@ class AppLocalizationsDe extends AppLocalizations {
   String get detailSellerKey => 'Trade-Schlüssel des Verkäufers';
 
   @override
+  String get detailBuyerReputation => 'Reputation des Käufers';
+
+  @override
+  String get detailSellerReputation => 'Reputation des Verkäufers';
+
+  @override
+  String get detailFullPrivacyMode => 'Vollständiger Privatsphäre-Modus';
+
+  @override
+  String reputationRatingsCount(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Bewertungen',
+      one: '1 Bewertung',
+      zero: 'keine Bewertungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reputationSince(String date) {
+    return 'seit $date';
+  }
+
+  @override
   String get detailPartyBuyer => 'Käufer';
 
   @override

@@ -29,6 +29,7 @@ export 'package:bosstro/src/rust/api/take.dart'
     show
         DisputeDetail,
         InProgressDisputes,
+        PartyReputation,
         SolverPermission,
         SolverStanding,
         SolverStatus,

@@ -682,6 +682,39 @@ mod tests {
         contract::attachment_blobs_are_cached_and_bounded(&store("blobs").await).await;
     }
 
+    /// A take written before the parties' reputation was kept still reads,
+    /// with nothing known of either party.
+    #[wasm_bindgen_test]
+    async fn a_take_without_the_parties_reputation_still_reads() {
+        let mut row = contract::dispute("aa", contract::DISPUTE_A);
+        row.taken = Some(crate::disputes::tests::taken());
+        let mut json: serde_json::Value = serde_json::to_value(&row).unwrap();
+        let taken = json["taken"].as_object_mut().unwrap();
+        for key in [
+            "buyer_reputation",
+            "seller_reputation",
+            "buyer_full_privacy",
+            "seller_full_privacy",
+        ] {
+            taken.remove(key);
+        }
+        let storage = store("disputes_no_reputation").await;
+        storage
+            .put_string(
+                DISPUTES_STORE,
+                &dispute_key("aa", contract::DISPUTE_A),
+                &json.to_string(),
+            )
+            .await
+            .unwrap();
+        let read = storage
+            .get_dispute("aa", contract::DISPUTE_A)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(read, row);
+    }
+
     /// A take written before phase 4 named its solver (none was, but a row
     /// is JSON here) still reads, with no solver: it is no key's.
     #[wasm_bindgen_test]

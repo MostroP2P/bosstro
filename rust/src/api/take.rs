@@ -48,6 +48,24 @@ pub enum SolverPermission {
     ReadWrite,
 }
 
+/// A party's reputation on the node, as the node gave it when this key took
+/// the dispute (`SolverDisputeInfo`): a snapshot of that moment, which a
+/// re-take reads again. Dart words it (DS-L10N-5).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PartyReputation {
+    /// The node's average rating, from 0 to 5. Meaningless when `reviews`
+    /// is 0: the screen then shows no rating.
+    pub rating: f64,
+    /// How many ratings the average is built from.
+    pub reviews: i64,
+    /// The UTC day the party started on the node (Unix seconds, the start
+    /// of that day): the node's `since`, or, from a node that does not send
+    /// it, its `operating_days` counted back from the take. `None` when what
+    /// the node sent is not a plausible day: not after the epoch, or after
+    /// the take (a day of clock skew allowed).
+    pub since: Option<i64>,
+}
+
 /// This key's standing on the active node.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SolverStanding {
@@ -186,7 +204,7 @@ pub async fn solver_standing() -> Result<Option<SolverStanding>> {
 
 /// A dispute this key holds (or held until it closed), as its detail shows
 /// it: the 38386's public fields and what the node said in the take.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DisputeDetail {
     pub mostro_pubkey: String,
     pub dispute_id: String,
@@ -210,6 +228,16 @@ pub struct DisputeDetail {
     /// The parties' trade keys (hex), when the node named them.
     pub buyer_pubkey: Option<String>,
     pub seller_pubkey: Option<String>,
+    /// The parties' reputation when this key took the dispute; `None` when
+    /// the node gave none (a party in full privacy mode) or the take did not
+    /// keep it.
+    pub buyer_reputation: Option<PartyReputation>,
+    pub seller_reputation: Option<PartyReputation>,
+    /// Whether the party trades in full privacy mode (no reputation to
+    /// show); `None` when the take did not keep it (one stored before this
+    /// was kept, or a node whose answer did not say which party is which).
+    pub buyer_full_privacy: Option<bool>,
+    pub seller_full_privacy: Option<bool>,
     /// Whether the dispute is over (its 38386 is terminal, or this key's own
     /// resolution closed it): the chats are read only, nothing can be
     /// resolved.

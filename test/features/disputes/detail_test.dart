@@ -181,6 +181,8 @@ void main() {
         '50 EUR',
         'Comisión del nodo (cada parte)',
         'Clave de trade del vendedor',
+        'desde mar 2023',
+        'Reputación del vendedor',
       ]) {
         await _scrollInfoTo(tester, find.text(text));
         final e = tester.takeException();
@@ -301,6 +303,208 @@ void main() {
   });
 
   group('Info', () {
+    Future<void> showReputations(
+      WidgetTester tester, {
+      PartyReputation? buyer = sampleReputation,
+      PartyReputation? seller,
+      bool? buyerFullPrivacy = false,
+      bool? sellerFullPrivacy = true,
+      double textScale = 1,
+    }) async {
+      final cores = _held();
+      cores.$1.details[_a] = sampleDetail(
+        id: _a,
+        buyerReputation: buyer,
+        sellerReputation: seller,
+        buyerFullPrivacy: buyerFullPrivacy,
+        sellerFullPrivacy: sellerFullPrivacy,
+      );
+      await _pump(
+        tester,
+        cores,
+        location: AppRoute.disputeDetail(_a),
+        textScale: textScale,
+      );
+      await openDisputeFacts(tester);
+      await _scrollInfoTo(tester, find.text('Reputación del vendedor'));
+    }
+
+    /// The reputation row labelled [label].
+    Finder rowOf(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byType(OrderDataRow),
+    );
+
+    /// What the row labelled [label] shows as its value, line by line: its
+    /// texts but the label.
+    List<String> shownIn(WidgetTester tester, String label) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: rowOf(label), matching: find.byType(Text)),
+      ))
+        if ((text.data ?? text.textSpan!.toPlainText()) != label)
+          text.data ?? text.textSpan!.toPlainText(),
+    ];
+
+    bool starIn(String label) =>
+        find
+            .descendant(
+              of: rowOf(label),
+              matching: find.byIcon(Icons.star_rounded),
+            )
+            .evaluate()
+            .isNotEmpty;
+
+    testWidgets('a party\'s reputation reads as everywhere (DS-L10N-5)', (
+      tester,
+    ) async {
+      await showReputations(tester);
+      // The rating with its star, two decimals in the locale's format; under
+      // it the count grouped and the month.
+      expect(shownIn(tester, 'Reputación del comprador'), [
+        '4,97',
+        '1.323 calificaciones',
+        'desde mar 2023',
+      ]);
+      expect(starIn('Reputación del comprador'), isTrue);
+      // The rating, then the count, then the month, each on its own line.
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      expect(
+        top(find.text('4,97')),
+        lessThan(top(find.text('1.323 calificaciones'))),
+      );
+      expect(
+        top(find.text('1.323 calificaciones')),
+        lessThan(top(find.text('desde mar 2023'))),
+      );
+      // Full privacy mode says so instead of leaving the row out.
+      expect(shownIn(tester, 'Reputación del vendedor'), [
+        'Modo privacidad total',
+      ]);
+      expect(starIn('Reputación del vendedor'), isFalse);
+      // Each row sits under its party's key.
+      expect(
+        top(find.text('Clave de trade del comprador')),
+        lessThan(top(find.text('Reputación del comprador'))),
+      );
+      expect(
+        top(find.text('Reputación del comprador')),
+        lessThan(top(find.text('Clave de trade del vendedor'))),
+      );
+      expect(
+        top(find.text('Clave de trade del vendedor')),
+        lessThan(top(find.text('Reputación del vendedor'))),
+      );
+    });
+
+    testWidgets('with no ratings there is no rating to show', (tester) async {
+      await showReputations(
+        tester,
+        seller: const PartyReputation(rating: 0, reviews: 0, since: 1700006400),
+        sellerFullPrivacy: false,
+      );
+      expect(shownIn(tester, 'Reputación del vendedor'), [
+        'sin calificaciones',
+        'desde nov 2023',
+      ]);
+      expect(starIn('Reputación del vendedor'), isFalse);
+    });
+
+    testWidgets('a rating keeps its decimals, without trailing zeros', (
+      tester,
+    ) async {
+      await showReputations(
+        tester,
+        buyer: const PartyReputation(rating: 5, reviews: 1, since: 1677628800),
+        seller: const PartyReputation(
+          rating: 4.9,
+          reviews: 2,
+          since: 1677628800,
+        ),
+        sellerFullPrivacy: false,
+      );
+      expect(shownIn(tester, 'Reputación del comprador'), [
+        '5',
+        '1 calificación',
+        'desde mar 2023',
+      ]);
+      expect(shownIn(tester, 'Reputación del vendedor'), [
+        '4,9',
+        '2 calificaciones',
+        'desde mar 2023',
+      ]);
+    });
+
+    testWidgets('a month that is not known is left out', (tester) async {
+      await showReputations(
+        tester,
+        buyer: const PartyReputation(rating: 4.97, reviews: 1323),
+        seller: const PartyReputation(rating: 0, reviews: 0),
+        sellerFullPrivacy: false,
+      );
+      expect(shownIn(tester, 'Reputación del comprador'), [
+        '4,97',
+        '1.323 calificaciones',
+      ]);
+      expect(shownIn(tester, 'Reputación del vendedor'), [
+        'sin calificaciones',
+      ]);
+    });
+
+    // DS-TYP-3: Manrope always with its weight, or it renders as Medium
+    // whatever was meant.
+    testWidgets('the lines under the rating set their weight', (tester) async {
+      await showReputations(tester);
+      for (final line in ['1.323 calificaciones', 'desde mar 2023']) {
+        expect(
+          tester.widget<Text>(find.text(line)).style?.fontWeight,
+          FontWeight.w500,
+          reason: line,
+        );
+      }
+    });
+
+    testWidgets('a take that did not keep it reads Not known', (tester) async {
+      // A take stored before this was kept, and one that does not add up
+      // (full privacy mode with a reputation).
+      await showReputations(
+        tester,
+        buyer: null,
+        buyerFullPrivacy: null,
+        seller: sampleReputation,
+        sellerFullPrivacy: true,
+      );
+      for (final label in [
+        'Reputación del comprador',
+        'Reputación del vendedor',
+      ]) {
+        expect(shownIn(tester, label), ['No se sabe'], reason: label);
+        expect(starIn(label), isFalse, reason: label);
+      }
+    });
+
+    // Cut at one line, the end of a line would hide with no overflow for the
+    // fit tests to catch: each takes the lines it needs, whole.
+    testWidgets('the reputation is never cut, at 2× text and 320 dp', (
+      tester,
+    ) async {
+      setSurface(tester);
+      await showReputations(tester, textScale: 2);
+      expect(tester.takeException(), isNull);
+      for (final line in ['1.323 calificaciones', 'desde mar 2023']) {
+        final text = find.text(line);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: line);
+        expect(tester.widget<Text>(text).maxLines, isNull, reason: line);
+      }
+      // The rating and its star stay whole on their line.
+      final rating = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text('4,97'), matching: find.byType(RichText)),
+      );
+      expect(rating.didExceedMaxLines, isFalse);
+    });
+
     testWidgets('a dispute no longer this key\'s says so', (tester) async {
       final cores = _held();
       cores.$1.details.remove(_a);

@@ -6,6 +6,7 @@
 
 use crate::api::disputes::{DisputeInitiator, DisputeStatus};
 use crate::api::relays::{RelayInfo, RelaySource, RelayStatus};
+use crate::api::take::PartyReputation;
 use crate::db::{settings_keys, Storage};
 use crate::api::chat::{ChatDelivery, ChatParty, ChatSender};
 use crate::chat::observer::{ObservedRecord, ObservedRef};
@@ -164,6 +165,19 @@ pub(crate) async fn disputes_round_trip(storage: &impl Storage) {
         bond_slash: None,
         order_previous_status: None,
         resolved_at: None,
+        buyer_reputation: Some(PartyReputation {
+            rating: 4.97,
+            reviews: 687,
+            since: Some(1_677_628_800),
+        }),
+        // The day it started not known: the rating and the count still are.
+        seller_reputation: Some(PartyReputation {
+            rating: 0.0,
+            reviews: 0,
+            since: None,
+        }),
+        buyer_full_privacy: Some(false),
+        seller_full_privacy: Some(false),
     });
     storage.save_dispute(&row).await.unwrap();
     assert_eq!(
@@ -333,6 +347,10 @@ pub(crate) async fn takes_keep_their_solver(storage: &impl Storage) {
         bond_slash: None,
         order_previous_status: None,
         resolved_at: None,
+        buyer_reputation: None,
+        seller_reputation: None,
+        buyer_full_privacy: None,
+        seller_full_privacy: None,
     };
     let mut mine = dispute("aa", DISPUTE_A);
     mine.status = DisputeStatus::InProgress;

@@ -14,12 +14,13 @@ use anyhow::Result;
 
 use crate::api::disputes::{DisputeInitiator, DisputeStatus, DisputeSummary};
 use crate::api::resolve::{BondSlash, ResolvedAs};
+use crate::api::take::PartyReputation;
 use crate::db::Storage;
 use event::ParsedDispute;
 
 /// One stored dispute: the newest 38386 revision seen of it, and what phase 4
 /// learns when this solver takes it.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DisputeRecord {
     /// The node that published it (hex).
     pub mostro_pubkey: String,
@@ -40,7 +41,7 @@ pub struct DisputeRecord {
 
 /// What `AdminTookDispute` (`SolverDisputeInfo`) tells the solver who took a
 /// dispute (`crate::mostro::take`), kept across 38386 updates.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TakenDispute {
     /// The solver key that took it (hex). A take belongs to one key: another
     /// nsec logged in on this device does not see it as its own.
@@ -79,6 +80,20 @@ pub struct TakenDispute {
     /// other way, and for one resolved before this was kept.
     #[serde(default)]
     pub resolved_at: Option<i64>,
+    /// The buyer's and the seller's reputation, mapped from the node's
+    /// initiator / counterpart by their trade keys; `None` for a party in
+    /// full privacy mode, for a take stored before this was kept, and when
+    /// the initiator's key is neither party's.
+    #[serde(default)]
+    pub buyer_reputation: Option<PartyReputation>,
+    #[serde(default)]
+    pub seller_reputation: Option<PartyReputation>,
+    /// Whether each party trades in full privacy mode; `None` when not
+    /// known (as above).
+    #[serde(default)]
+    pub buyer_full_privacy: Option<bool>,
+    #[serde(default)]
+    pub seller_full_privacy: Option<bool>,
 }
 
 impl DisputeStatus {
@@ -338,6 +353,24 @@ pub(crate) mod tests {
         }
     }
 
+    /// A take stored before the parties' reputation was kept (JSON on the
+    /// web) still reads, with nothing known of either party.
+    #[test]
+    fn a_take_without_the_parties_reputation_still_reads() {
+        let mut json = serde_json::to_value(taken()).unwrap();
+        let fields = json.as_object_mut().unwrap();
+        for key in [
+            "buyer_reputation",
+            "seller_reputation",
+            "buyer_full_privacy",
+            "seller_full_privacy",
+        ] {
+            assert!(fields.remove(key).is_some(), "{key}");
+        }
+        let read: TakenDispute = serde_json::from_value(json).unwrap();
+        assert_eq!(read, taken());
+    }
+
     pub(crate) fn taken() -> TakenDispute {
         TakenDispute {
             solver_pubkey: "ab".repeat(32),
@@ -357,6 +390,10 @@ pub(crate) mod tests {
             bond_slash: None,
             order_previous_status: None,
             resolved_at: None,
+            buyer_reputation: None,
+            seller_reputation: None,
+            buyer_full_privacy: None,
+            seller_full_privacy: None,
         }
     }
 

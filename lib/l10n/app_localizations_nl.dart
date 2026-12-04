@@ -1063,6 +1063,36 @@ class AppLocalizationsNl extends AppLocalizations {
   String get detailSellerKey => 'Tradesleutel van de verkoper';
 
   @override
+  String get detailBuyerReputation => 'Reputatie van de koper';
+
+  @override
+  String get detailSellerReputation => 'Reputatie van de verkoper';
+
+  @override
+  String get detailFullPrivacyMode => 'Volledig privé';
+
+  @override
+  String reputationRatingsCount(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString beoordelingen',
+      one: '1 beoordeling',
+      zero: 'geen beoordelingen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reputationSince(String date) {
+    return 'sinds $date';
+  }
+
+  @override
   String get detailPartyBuyer => 'Koper';
 
   @override

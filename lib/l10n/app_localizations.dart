@@ -1878,6 +1878,36 @@ abstract class AppLocalizations {
   /// **'Seller\'s trade key'**
   String get detailSellerKey;
 
+  /// Data row: the buyer's reputation on the node when the solver took the dispute
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer\'s reputation'**
+  String get detailBuyerReputation;
+
+  /// Data row: the seller's reputation on the node when the solver took the dispute
+  ///
+  /// In en, this message translates to:
+  /// **'Seller\'s reputation'**
+  String get detailSellerReputation;
+
+  /// Value of a reputation row: the party trades in full privacy mode, so the node has no reputation for them (same words as app's walkthroughFullPrivacyModeName)
+  ///
+  /// In en, this message translates to:
+  /// **'Full privacy mode'**
+  String get detailFullPrivacyMode;
+
+  /// How many ratings a user has received, wherever their reputation shows (DS-L10N-5); zero reads as none. From app.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no ratings} =1{1 rating} other{{count} ratings}}'**
+  String reputationRatingsCount(int count);
+
+  /// Month of a user's first trade, wherever their reputation shows (DS-L10N-5); date is a localized month and year. From app.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String reputationSince(String date);
+
   /// Value of the Opened by row: the buyer
   ///
   /// In en, this message translates to:

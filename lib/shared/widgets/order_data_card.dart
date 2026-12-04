@@ -274,6 +274,30 @@ class OrderDataValue extends StatelessWidget {
   }
 }
 
+/// A number as a locale writes it: digits, and between them the separators
+/// of every locale's grouping and decimals (`1,323`, `4,97`, and French's
+/// `1 323`, grouped with a narrow no-break space, U+202F, or a no-break
+/// space, U+00A0), never one at its end (a sentence's full stop).
+final _digits = RegExp('\\d(?:[\\d.,\u00A0\u202F]*\\d)?');
+
+/// [text] split so every run of digits gets [figureStyle] while the rest
+/// inherits: a localized phrase keeps its numbers in the figures face
+/// without the translation knowing where they fall. Ported from `app`, with
+/// the space-grouped numbers it split in two.
+List<InlineSpan> highlightFigures(String text, TextStyle figureStyle) {
+  final spans = <InlineSpan>[];
+  var cursor = 0;
+  for (final match in _digits.allMatches(text)) {
+    if (match.start > cursor) {
+      spans.add(TextSpan(text: text.substring(cursor, match.start)));
+    }
+    spans.add(TextSpan(text: match.group(0), style: figureStyle));
+    cursor = match.end;
+  }
+  if (cursor < text.length) spans.add(TextSpan(text: text.substring(cursor)));
+  return spans;
+}
+
 /// `09150348…99b5` with a copy icon; the whole row copies the full id
 /// (DS-CMP-22). At least 48 high (DS-CMP-6).
 class OrderIdRow extends StatelessWidget {

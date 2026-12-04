@@ -2939,6 +2939,12 @@ impl SseDecode for crate::api::take::DisputeDetail {
         let mut var_fee = <Option<i64>>::sse_decode(deserializer);
         let mut var_buyerPubkey = <Option<String>>::sse_decode(deserializer);
         let mut var_sellerPubkey = <Option<String>>::sse_decode(deserializer);
+        let mut var_buyerReputation =
+            <Option<crate::api::take::PartyReputation>>::sse_decode(deserializer);
+        let mut var_sellerReputation =
+            <Option<crate::api::take::PartyReputation>>::sse_decode(deserializer);
+        let mut var_buyerFullPrivacy = <Option<bool>>::sse_decode(deserializer);
+        let mut var_sellerFullPrivacy = <Option<bool>>::sse_decode(deserializer);
         let mut var_isClosed = <bool>::sse_decode(deserializer);
         let mut var_resolvedAs =
             <Option<crate::api::resolve::ResolvedAs>>::sse_decode(deserializer);
@@ -2966,6 +2972,10 @@ impl SseDecode for crate::api::take::DisputeDetail {
             fee: var_fee,
             buyer_pubkey: var_buyerPubkey,
             seller_pubkey: var_sellerPubkey,
+            buyer_reputation: var_buyerReputation,
+            seller_reputation: var_sellerReputation,
+            buyer_full_privacy: var_buyerFullPrivacy,
+            seller_full_privacy: var_sellerFullPrivacy,
             is_closed: var_isClosed,
             resolved_as: var_resolvedAs,
             bond_slash: var_bondSlash,
@@ -3706,6 +3716,19 @@ impl SseDecode for Option<crate::api::order_info::OrderSnapshot> {
     }
 }
 
+impl SseDecode for Option<crate::api::take::PartyReputation> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::take::PartyReputation>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::order_info::Payout> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4008,6 +4031,20 @@ impl SseDecode for crate::api::order_info::OrderStatus {
             16 => crate::api::order_info::OrderStatus::Expired,
             17 => crate::api::order_info::OrderStatus::Unknown,
             _ => unreachable!("Invalid variant for OrderStatus: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::take::PartyReputation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_rating = <f64>::sse_decode(deserializer);
+        let mut var_reviews = <i64>::sse_decode(deserializer);
+        let mut var_since = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::take::PartyReputation {
+            rating: var_rating,
+            reviews: var_reviews,
+            since: var_since,
         };
     }
 }
@@ -5106,6 +5143,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::take::DisputeDetail {
             self.fee.into_into_dart().into_dart(),
             self.buyer_pubkey.into_into_dart().into_dart(),
             self.seller_pubkey.into_into_dart().into_dart(),
+            self.buyer_reputation.into_into_dart().into_dart(),
+            self.seller_reputation.into_into_dart().into_dart(),
+            self.buyer_full_privacy.into_into_dart().into_dart(),
+            self.seller_full_privacy.into_into_dart().into_dart(),
             self.is_closed.into_into_dart().into_dart(),
             self.resolved_as.into_into_dart().into_dart(),
             self.bond_slash.into_into_dart().into_dart(),
@@ -5737,6 +5778,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::order_info::OrderStatus>
     for crate::api::order_info::OrderStatus
 {
     fn into_into_dart(self) -> crate::api::order_info::OrderStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::take::PartyReputation {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.rating.into_into_dart().into_dart(),
+            self.reviews.into_into_dart().into_dart(),
+            self.since.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::take::PartyReputation
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::take::PartyReputation>
+    for crate::api::take::PartyReputation
+{
+    fn into_into_dart(self) -> crate::api::take::PartyReputation {
         self
     }
 }
@@ -6732,6 +6795,10 @@ impl SseEncode for crate::api::take::DisputeDetail {
         <Option<i64>>::sse_encode(self.fee, serializer);
         <Option<String>>::sse_encode(self.buyer_pubkey, serializer);
         <Option<String>>::sse_encode(self.seller_pubkey, serializer);
+        <Option<crate::api::take::PartyReputation>>::sse_encode(self.buyer_reputation, serializer);
+        <Option<crate::api::take::PartyReputation>>::sse_encode(self.seller_reputation, serializer);
+        <Option<bool>>::sse_encode(self.buyer_full_privacy, serializer);
+        <Option<bool>>::sse_encode(self.seller_full_privacy, serializer);
         <bool>::sse_encode(self.is_closed, serializer);
         <Option<crate::api::resolve::ResolvedAs>>::sse_encode(self.resolved_as, serializer);
         <Option<crate::api::resolve::BondSlash>>::sse_encode(self.bond_slash, serializer);
@@ -7311,6 +7378,16 @@ impl SseEncode for Option<crate::api::order_info::OrderSnapshot> {
     }
 }
 
+impl SseEncode for Option<crate::api::take::PartyReputation> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::take::PartyReputation>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::order_info::Payout> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7561,6 +7638,15 @@ impl SseEncode for crate::api::order_info::OrderStatus {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::take::PartyReputation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.rating, serializer);
+        <i64>::sse_encode(self.reviews, serializer);
+        <Option<i64>>::sse_encode(self.since, serializer);
     }
 }
 
