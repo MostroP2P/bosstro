@@ -32,7 +32,7 @@ class DisputeInfoPane extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final number = NumberFormat.decimalPattern(locale);
-    final unknown = OrderDataValue(l10n.detailPartyUnknown);
+    final unknown = notKnownValue(l10n);
 
     Widget idRow(IconData icon, String label, String? id) => OrderDataRow(
       icon: icon,
@@ -230,9 +230,9 @@ Widget partyReputationValue(
   if (fullPrivacy == true) {
     return reputation == null
         ? OrderDataValue(l10n.detailFullPrivacyMode, wrap: true)
-        : OrderDataValue(l10n.detailPartyUnknown);
+        : notKnownValue(l10n);
   }
-  if (reputation == null) return OrderDataValue(l10n.detailPartyUnknown);
+  if (reputation == null) return notKnownValue(l10n);
   final reviews = reputation.reviews.toInt();
   final count = l10n.reputationRatingsCount(reviews);
   final day = reputationSinceDay(reputation.since?.toInt());
@@ -304,6 +304,13 @@ class ReputationValue extends StatelessWidget {
     );
   }
 }
+
+/// "Not known", the value of every row the take did not tell. A state in
+/// words, so it takes the lines it needs: cut at one, "Non disponibile" and
+/// "Desconhecido" lose their end at 2× text on 320 dp, with no overflow for
+/// the fit tests to catch.
+OrderDataValue notKnownValue(AppLocalizations l10n) =>
+    OrderDataValue(l10n.detailPartyUnknown, wrap: true);
 
 /// A Unix time as the locale writes a date and a time; null when unknown.
 String? _dateTime(int? seconds, String locale) =>

@@ -482,6 +482,40 @@ void main() {
       }
     });
 
+    // "Not known" is a state in words: cut at one line, "Non disponibile"
+    // and "Desconhecido" lose their end at 2× text on 320 dp, with no
+    // overflow to catch. Every row of the card shows it the same way.
+    testWidgets('Not known takes the lines it needs, in every row', (
+      tester,
+    ) async {
+      final cores = _held();
+      cores.$1.details[_a] = sampleDetail(
+        id: _a,
+        orderId: null,
+        orderPreviousStatus: null,
+        buyerPubkey: null,
+        buyerReputation: null,
+        buyerFullPrivacy: null,
+        sellerFullPrivacy: null,
+      );
+      await _pump(
+        tester,
+        cores,
+        location: AppRoute.disputeDetail(_a),
+        textScale: 1,
+      );
+      await openDisputeFacts(tester);
+      await _scrollInfoTo(tester, find.text('Reputación del vendedor'));
+      final unknown = find.text('No se sabe', skipOffstage: false);
+      // The order id, the previous status, the buyer's key and both
+      // reputations.
+      expect(unknown, findsNWidgets(5));
+      for (final text in tester.widgetList<Text>(unknown)) {
+        expect(text.maxLines, isNull);
+        expect(text.overflow, isNull);
+      }
+    });
+
     // Cut at one line, the end of a line would hide with no overflow for the
     // fit tests to catch: each takes the lines it needs, whole.
     testWidgets('the reputation is never cut, at 2× text and 320 dp', (
