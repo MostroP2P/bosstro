@@ -1305,6 +1305,37 @@
   "@detailSellerKey": {
     "description": "Data row: the seller's trade public key, copyable"
   },
+  "detailBuyerReputation": "Buyer's reputation",
+  "@detailBuyerReputation": {
+    "description": "Data row: the buyer's reputation on the node when the solver took the dispute"
+  },
+  "detailSellerReputation": "Seller's reputation",
+  "@detailSellerReputation": {
+    "description": "Data row: the seller's reputation on the node when the solver took the dispute"
+  },
+  "detailFullPrivacyMode": "Full privacy mode",
+  "@detailFullPrivacyMode": {
+    "description": "Value of a reputation row: the party trades in full privacy mode, so the node has no reputation for them (same words as app's walkthroughFullPrivacyModeName)"
+  },
+  "reputationRatingsCount": "{count, plural, =0{no ratings} =1{1 rating} other{{count} ratings}}",
+  "@reputationRatingsCount": {
+    "description": "How many ratings a user has received, wherever their reputation shows (DS-L10N-5); zero reads as none. From app.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "reputationSince": "since {date}",
+  "@reputationSince": {
+    "description": "Month of a user's first trade, wherever their reputation shows (DS-L10N-5); date is a localized month and year. From app.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "detailPartyBuyer": "Buyer",
   "@detailPartyBuyer": {
     "description": "Value of the Opened by row: the buyer"

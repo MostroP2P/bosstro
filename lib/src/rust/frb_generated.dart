@@ -2631,6 +2631,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PartyReputation dco_decode_box_autoadd_party_reputation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_party_reputation(raw);
+  }
+
+  @protected
   Payout dco_decode_box_autoadd_payout(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_payout(raw);
@@ -2804,8 +2810,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DisputeDetail dco_decode_dispute_detail(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 24)
-      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
+    if (arr.length != 28)
+      throw Exception('unexpected arr length: expect 28 but see ${arr.length}');
     return DisputeDetail(
       mostroPubkey: dco_decode_String(arr[0]),
       disputeId: dco_decode_String(arr[1]),
@@ -2823,14 +2829,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fee: dco_decode_opt_box_autoadd_i_64(arr[13]),
       buyerPubkey: dco_decode_opt_String(arr[14]),
       sellerPubkey: dco_decode_opt_String(arr[15]),
-      isClosed: dco_decode_bool(arr[16]),
-      resolvedAs: dco_decode_opt_box_autoadd_resolved_as(arr[17]),
-      bondSlash: dco_decode_opt_box_autoadd_bond_slash(arr[18]),
-      orderPreviousStatus: dco_decode_opt_String(arr[19]),
-      bondsEnabled: dco_decode_opt_box_autoadd_bool(arr[20]),
-      buyerPayout: dco_decode_opt_box_autoadd_i_64(arr[21]),
-      sellerRefund: dco_decode_opt_box_autoadd_i_64(arr[22]),
-      unansweredResolution: dco_decode_opt_box_autoadd_resolution(arr[23]),
+      buyerReputation: dco_decode_opt_box_autoadd_party_reputation(arr[16]),
+      sellerReputation: dco_decode_opt_box_autoadd_party_reputation(arr[17]),
+      buyerFullPrivacy: dco_decode_opt_box_autoadd_bool(arr[18]),
+      sellerFullPrivacy: dco_decode_opt_box_autoadd_bool(arr[19]),
+      isClosed: dco_decode_bool(arr[20]),
+      resolvedAs: dco_decode_opt_box_autoadd_resolved_as(arr[21]),
+      bondSlash: dco_decode_opt_box_autoadd_bond_slash(arr[22]),
+      orderPreviousStatus: dco_decode_opt_String(arr[23]),
+      bondsEnabled: dco_decode_opt_box_autoadd_bool(arr[24]),
+      buyerPayout: dco_decode_opt_box_autoadd_i_64(arr[25]),
+      sellerRefund: dco_decode_opt_box_autoadd_i_64(arr[26]),
+      unansweredResolution: dco_decode_opt_box_autoadd_resolution(arr[27]),
     );
   }
 
@@ -3276,6 +3286,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PartyReputation? dco_decode_opt_box_autoadd_party_reputation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_party_reputation(raw);
+  }
+
+  @protected
   Payout? dco_decode_opt_box_autoadd_payout(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_payout(raw);
@@ -3434,6 +3450,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OrderStatus dco_decode_order_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return OrderStatus.values[raw as int];
+  }
+
+  @protected
+  PartyReputation dco_decode_party_reputation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PartyReputation(
+      rating: dco_decode_f_64(arr[0]),
+      reviews: dco_decode_i_64(arr[1]),
+      since: dco_decode_opt_box_autoadd_i_64(arr[2]),
+    );
   }
 
   @protected
@@ -4081,6 +4110,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PartyReputation sse_decode_box_autoadd_party_reputation(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_party_reputation(deserializer));
+  }
+
+  @protected
   Payout sse_decode_box_autoadd_payout(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_payout(deserializer));
@@ -4290,6 +4327,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fee = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_buyerPubkey = sse_decode_opt_String(deserializer);
     var var_sellerPubkey = sse_decode_opt_String(deserializer);
+    var var_buyerReputation = sse_decode_opt_box_autoadd_party_reputation(
+      deserializer,
+    );
+    var var_sellerReputation = sse_decode_opt_box_autoadd_party_reputation(
+      deserializer,
+    );
+    var var_buyerFullPrivacy = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_sellerFullPrivacy = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_isClosed = sse_decode_bool(deserializer);
     var var_resolvedAs = sse_decode_opt_box_autoadd_resolved_as(deserializer);
     var var_bondSlash = sse_decode_opt_box_autoadd_bond_slash(deserializer);
@@ -4317,6 +4362,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fee: var_fee,
       buyerPubkey: var_buyerPubkey,
       sellerPubkey: var_sellerPubkey,
+      buyerReputation: var_buyerReputation,
+      sellerReputation: var_sellerReputation,
+      buyerFullPrivacy: var_buyerFullPrivacy,
+      sellerFullPrivacy: var_sellerFullPrivacy,
       isClosed: var_isClosed,
       resolvedAs: var_resolvedAs,
       bondSlash: var_bondSlash,
@@ -5013,6 +5062,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PartyReputation? sse_decode_opt_box_autoadd_party_reputation(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_party_reputation(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Payout? sse_decode_opt_box_autoadd_payout(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5277,6 +5339,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return OrderStatus.values[inner];
+  }
+
+  @protected
+  PartyReputation sse_decode_party_reputation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rating = sse_decode_f_64(deserializer);
+    var var_reviews = sse_decode_i_64(deserializer);
+    var var_since = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return PartyReputation(
+      rating: var_rating,
+      reviews: var_reviews,
+      since: var_since,
+    );
   }
 
   @protected
@@ -5999,6 +6074,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_party_reputation(
+    PartyReputation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_party_reputation(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_payout(Payout self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_payout(self, serializer);
@@ -6196,6 +6280,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_64(self.fee, serializer);
     sse_encode_opt_String(self.buyerPubkey, serializer);
     sse_encode_opt_String(self.sellerPubkey, serializer);
+    sse_encode_opt_box_autoadd_party_reputation(
+      self.buyerReputation,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_party_reputation(
+      self.sellerReputation,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_bool(self.buyerFullPrivacy, serializer);
+    sse_encode_opt_box_autoadd_bool(self.sellerFullPrivacy, serializer);
     sse_encode_bool(self.isClosed, serializer);
     sse_encode_opt_box_autoadd_resolved_as(self.resolvedAs, serializer);
     sse_encode_opt_box_autoadd_bond_slash(self.bondSlash, serializer);
@@ -6817,6 +6911,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_party_reputation(
+    PartyReputation? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_party_reputation(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_payout(
     Payout? self,
     SseSerializer serializer,
@@ -7032,6 +7139,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_order_status(OrderStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_party_reputation(
+    PartyReputation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.rating, serializer);
+    sse_encode_i_64(self.reviews, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.since, serializer);
   }
 
   @protected

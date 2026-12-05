@@ -13,6 +13,7 @@ use crate::api::disputes::{DisputeInitiator, DisputeStatus};
 use crate::api::nodes::MostroNodePicture;
 use crate::api::relays::RelayInfo;
 use crate::api::resolve::{BondSlash, ResolvedAs};
+use crate::api::take::PartyReputation;
 use crate::db::Storage;
 use crate::chat::observer::{ObservedRecord, ObservedRef};
 use crate::chat::{ChannelRef, ChatRecord};
@@ -22,7 +23,9 @@ use crate::disputes::{DisputeRecord, TakenDispute};
 const DISPUTE_COLUMNS: &str = "mostro_pubkey, dispute_id, status, initiator, opened_at, \
      expires_at, event_id, event_created_at, taken_at, order_id, order_kind, amount, \
      fiat_amount, fiat_code, payment_method, premium, fee, initiator_pubkey, buyer_pubkey, \
-     seller_pubkey, solver_pubkey, resolved_as, bond_slash, order_previous_status, resolved_at";
+     seller_pubkey, solver_pubkey, resolved_as, bond_slash, order_previous_status, resolved_at, \
+     buyer_rating, buyer_reviews, buyer_since, buyer_full_privacy, seller_rating, seller_reviews, \
+     seller_since, seller_full_privacy";
 
 /// Every column of `dispute_messages`, in the order [`chat_from_row`] reads them.
 const CHAT_COLUMNS: &str = "mostro_pubkey, dispute_id, party, solver_pubkey, message_id, \
@@ -160,7 +163,8 @@ impl Storage for SqliteStorage {
         let t = d.taken.as_ref();
         sqlx::query(&format!(
             "INSERT OR REPLACE INTO disputes ({DISPUTE_COLUMNS})
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?, ?, ?)"
         ))
         .bind(&d.mostro_pubkey)
         .bind(&d.dispute_id)
@@ -187,6 +191,14 @@ impl Storage for SqliteStorage {
         .bind(t.and_then(|t| t.bond_slash).map(|b| b.as_wire()))
         .bind(t.and_then(|t| t.order_previous_status.clone()))
         .bind(t.and_then(|t| t.resolved_at))
+        .bind(t.and_then(|t| t.buyer_reputation).map(|r| r.rating))
+        .bind(t.and_then(|t| t.buyer_reputation).map(|r| r.reviews))
+        .bind(t.and_then(|t| t.buyer_reputation).map(|r| r.since))
+        .bind(t.and_then(|t| t.buyer_full_privacy))
+        .bind(t.and_then(|t| t.seller_reputation).map(|r| r.rating))
+        .bind(t.and_then(|t| t.seller_reputation).map(|r| r.reviews))
+        .bind(t.and_then(|t| t.seller_reputation).map(|r| r.since))
+        .bind(t.and_then(|t| t.seller_full_privacy))
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -458,6 +470,10 @@ fn dispute_from_row(row: &sqlx::sqlite::SqliteRow) -> Result<DisputeRecord> {
                 .and_then(BondSlash::from_wire),
             order_previous_status: row.try_get("order_previous_status")?,
             resolved_at: row.try_get("resolved_at")?,
+            buyer_reputation: reputation_from_row(row, "buyer")?,
+            seller_reputation: reputation_from_row(row, "seller")?,
+            buyer_full_privacy: row.try_get("buyer_full_privacy")?,
+            seller_full_privacy: row.try_get("seller_full_privacy")?,
         }),
         None => None,
     };
@@ -472,6 +488,25 @@ fn dispute_from_row(row: &sqlx::sqlite::SqliteRow) -> Result<DisputeRecord> {
         event_id: row.try_get("event_id")?,
         event_created_at: row.try_get("event_created_at")?,
         taken,
+    })
+}
+
+/// The `party`'s (`buyer` or `seller`) reputation columns, when the rating
+/// and the count are there (the day it started may not be known).
+fn reputation_from_row(
+    row: &sqlx::sqlite::SqliteRow,
+    party: &str,
+) -> Result<Option<PartyReputation>> {
+    let rating: Option<f64> = row.try_get(format!("{party}_rating").as_str())?;
+    let reviews: Option<i64> = row.try_get(format!("{party}_reviews").as_str())?;
+    let since: Option<i64> = row.try_get(format!("{party}_since").as_str())?;
+    Ok(match (rating, reviews) {
+        (Some(rating), Some(reviews)) => Some(PartyReputation {
+            rating,
+            reviews,
+            since,
+        }),
+        _ => None,
     })
 }
 

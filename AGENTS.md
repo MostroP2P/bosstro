@@ -116,6 +116,11 @@ Three tabs, branches of one shell (`lib/core/app_routes.dart`), each keeping its
   solver takes over a dispute this key holds, the node republishes it `in-progress` and the
   38386 does not say who holds it, so it stays under In progress. Settle and cancel learn it
   from `IsNotYourDispute` / `DisputeTakenByAdmin` and drop the take then.
+- **A party's reputation is the take's snapshot:** the rating, the count and the age the
+  node gave in `SolverDisputeInfo` when this key took the dispute, stored with the take and
+  not refreshed after it (the node is not asked again). Re-taking one's own dispute (the
+  recovery path) reads it again; a dispute taken before it was kept reads "Not known" until
+  then.
 - **A resolution with no answer is remembered in memory only:** the detail warns that the node
   may have acted on it while the request is still waited for (ten minutes, this process). After
   a restart nothing says so; the dispute's 38386 tells, and a request sent again after the node
@@ -275,6 +280,17 @@ python3 tool/launcher_icon/build_sources.py && dart run flutter_launcher_icons  
 - **Admin actions** (`mostro-core`, same version as `app`): `AdminTakeDispute` →
   `AdminTookDispute`, `AdminSettle` → `AdminSettled`, `AdminCancel` → `AdminCanceled`,
   `AdminOrderInfo` → `AdminOrderInfo` with an `order_info` payload.
+- **Parties' reputation** (`mostro::take::parties`): the take's `SolverDisputeInfo` speaks of
+  the initiator and the counterpart; the initiator is the party whose trade key is
+  `initiator_pubkey`, compared with `buyer_pubkey` and `seller_pubkey`. When it is neither
+  (or both), nothing is kept of either party rather than a guess. Kept per party: whether it
+  trades in full privacy mode (then the node gives no reputation, and the detail says so) and
+  its `UserInfo` as `PartyReputation`: the rating held to 0–5, the count (a negative one is not
+  taken), and the age as the UTC day it started, the node's `since` or, from a node that
+  sends none, `operating_days` counted back from the take, so the stored age does not go
+  stale. A day that is not plausible (not after the epoch, or after the take by more than a
+  day) is not known, and the rating and the count are kept without it. The detail words it
+  as `app` does (DS-L10N-5), with no rating when the count is 0.
 - **Dispute chat** (`rust/src/chat/`): <https://mostro.network/protocol/dispute_chat.html>. One
   channel per party of each dispute this key holds: ECDH between the solver key and the party's
   trade key (from the take's `SolverDisputeInfo`), split by HKDF into `K_conv` / `K_sign`

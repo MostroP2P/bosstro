@@ -1294,6 +1294,10 @@ pub(crate) mod tests {
             bond_slash: None,
             order_previous_status: None,
             resolved_at: None,
+            buyer_reputation: None,
+            seller_reputation: None,
+            buyer_full_privacy: None,
+            seller_full_privacy: None,
         }
     }
 

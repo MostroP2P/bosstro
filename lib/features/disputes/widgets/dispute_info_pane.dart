@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:bosstro/core/app_theme.dart';
 import 'package:bosstro/features/disputes/services/disputes_core.dart';
 import 'package:bosstro/features/disputes/widgets/pending_dispute_row.dart';
 import 'package:bosstro/features/observer/widgets/observer_card.dart';
@@ -9,6 +10,8 @@ import 'package:bosstro/features/resolution/screens/resolution_screen.dart'
 import 'package:bosstro/features/resolution/widgets/resolution_card.dart';
 import 'package:bosstro/l10n/app_localizations.dart';
 import 'package:bosstro/shared/utils/date_time_format.dart';
+import 'package:bosstro/shared/utils/rating_format.dart';
+import 'package:bosstro/shared/utils/reputation_age.dart';
 import 'package:bosstro/shared/widgets/order_data_card.dart';
 import 'package:bosstro/shared/widgets/redesign_app_bar.dart';
 
@@ -29,7 +32,7 @@ class DisputeInfoPane extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final number = NumberFormat.decimalPattern(locale);
-    final unknown = OrderDataValue(l10n.detailPartyUnknown);
+    final unknown = notKnownValue(l10n);
 
     Widget idRow(IconData icon, String label, String? id) => OrderDataRow(
       icon: icon,
@@ -172,10 +175,28 @@ class DisputeInfoPane extends StatelessWidget {
               figures: true,
             ),
             idRow(Icons.key_outlined, l10n.detailBuyerKey, detail.buyerPubkey),
+            OrderDataRow(
+              icon: Icons.star_outline_rounded,
+              label: l10n.detailBuyerReputation,
+              value: partyReputationValue(
+                l10n,
+                detail.buyerReputation,
+                fullPrivacy: detail.buyerFullPrivacy,
+              ),
+            ),
             idRow(
               Icons.key_outlined,
               l10n.detailSellerKey,
               detail.sellerPubkey,
+            ),
+            OrderDataRow(
+              icon: Icons.star_outline_rounded,
+              label: l10n.detailSellerReputation,
+              value: partyReputationValue(
+                l10n,
+                detail.sellerReputation,
+                fullPrivacy: detail.sellerFullPrivacy,
+              ),
             ),
           ],
         ),
@@ -189,6 +210,107 @@ class DisputeInfoPane extends StatelessWidget {
     );
   }
 }
+
+/// A party's reputation as of the take, as a row's value, worded as every
+/// screen words one (DS-L10N-5): the rating with a star, and under it what
+/// is said about it, one datum a line, `1,323 ratings`, then `since Mar
+/// 2023` (DS-CMP-24): a phrase never breaks between "since" and its month.
+/// With no ratings there is no rating (the average of none means nothing):
+/// `no ratings` on top, the month under it. A month that is not known (the
+/// node sent no plausible day) is left out. A party in full privacy mode has
+/// none to show, and says so. Not known when the take did not keep it, and
+/// when what it kept does not add up (full privacy mode with a reputation).
+/// Both lines take the lines they need: cut, they would hide their end with
+/// no overflow to catch.
+Widget partyReputationValue(
+  AppLocalizations l10n,
+  PartyReputation? reputation, {
+  required bool? fullPrivacy,
+}) {
+  if (fullPrivacy == true) {
+    return reputation == null
+        ? OrderDataValue(l10n.detailFullPrivacyMode, wrap: true)
+        : notKnownValue(l10n);
+  }
+  if (reputation == null) return notKnownValue(l10n);
+  final reviews = reputation.reviews.toInt();
+  final count = l10n.reputationRatingsCount(reviews);
+  final day = reputationSinceDay(reputation.since?.toInt());
+  final since = day == null ? null : reputationSinceText(l10n, day);
+  return reviews > 0
+      ? ReputationValue(
+        rating: formatRating(reputation.rating, l10n.localeName),
+        notes: [count, if (since != null) since],
+      )
+      : ReputationValue(headline: count, notes: [if (since != null) since]);
+}
+
+/// A reputation value: [rating] with a star (or, with no rating,
+/// [headline] in words), and [notes] under it, one a line, at 11 sp in
+/// `textSecondary`, their figures in the figures face (DS-CMP-24, DS-TYP-2).
+class ReputationValue extends StatelessWidget {
+  const ReputationValue({
+    super.key,
+    this.rating,
+    this.headline,
+    required this.notes,
+  }) : assert((rating == null) != (headline == null));
+
+  /// The rating, formatted (`4.97`).
+  final String? rating;
+
+  /// What stands in place of the rating when there is none (`no ratings`).
+  final String? headline;
+
+  /// What is said about it, one datum a line (`1,323 ratings`, `since Mar
+  /// 2023`).
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = ShellPalette.of(context);
+    final rating = this.rating;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (rating != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: OrderDataValue(rating, figures: true)),
+              const SizedBox(width: 4),
+              Icon(Icons.star_rounded, size: 14, color: pal.textStrong),
+            ],
+          )
+        else
+          OrderDataValue(headline!, wrap: true),
+        const SizedBox(height: 2),
+        for (final note in notes)
+          Text.rich(
+            TextSpan(
+              children: highlightFigures(
+                note,
+                const TextStyle(fontFamily: AppFonts.figures),
+              ),
+            ),
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: pal.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Not known", the value of every row the take did not tell. A state in
+/// words, so it takes the lines it needs: cut at one, "Non disponibile" and
+/// "Desconhecido" lose their end at 2× text on 320 dp, with no overflow for
+/// the fit tests to catch.
+OrderDataValue notKnownValue(AppLocalizations l10n) =>
+    OrderDataValue(l10n.detailPartyUnknown, wrap: true);
 
 /// A Unix time as the locale writes a date and a time; null when unknown.
 String? _dateTime(int? seconds, String locale) =>

@@ -231,6 +231,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OrderSnapshot dco_decode_box_autoadd_order_snapshot(dynamic raw);
 
   @protected
+  PartyReputation dco_decode_box_autoadd_party_reputation(dynamic raw);
+
+  @protected
   Payout dco_decode_box_autoadd_payout(dynamic raw);
 
   @protected
@@ -459,6 +462,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OrderSnapshot? dco_decode_opt_box_autoadd_order_snapshot(dynamic raw);
 
   @protected
+  PartyReputation? dco_decode_opt_box_autoadd_party_reputation(dynamic raw);
+
+  @protected
   Payout? dco_decode_opt_box_autoadd_payout(dynamic raw);
 
   @protected
@@ -510,6 +516,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OrderStatus dco_decode_order_status(dynamic raw);
+
+  @protected
+  PartyReputation dco_decode_party_reputation(dynamic raw);
 
   @protected
   Payout dco_decode_payout(dynamic raw);
@@ -800,6 +809,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PartyReputation sse_decode_box_autoadd_party_reputation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Payout sse_decode_box_autoadd_payout(SseDeserializer deserializer);
 
   @protected
@@ -1082,6 +1096,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PartyReputation? sse_decode_opt_box_autoadd_party_reputation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Payout? sse_decode_opt_box_autoadd_payout(SseDeserializer deserializer);
 
   @protected
@@ -1151,6 +1170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OrderStatus sse_decode_order_status(SseDeserializer deserializer);
+
+  @protected
+  PartyReputation sse_decode_party_reputation(SseDeserializer deserializer);
 
   @protected
   Payout sse_decode_payout(SseDeserializer deserializer);
@@ -1498,6 +1520,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_order_snapshot(
     OrderSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_party_reputation(
+    PartyReputation self,
     SseSerializer serializer,
   );
 
@@ -1871,6 +1899,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_party_reputation(
+    PartyReputation? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_payout(
     Payout? self,
     SseSerializer serializer,
@@ -1956,6 +1990,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_order_status(OrderStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_party_reputation(
+    PartyReputation self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_payout(Payout self, SseSerializer serializer);

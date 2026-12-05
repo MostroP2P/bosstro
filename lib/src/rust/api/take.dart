@@ -8,7 +8,7 @@ import 'disputes.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'resolve.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Send `AdminTakeDispute` for `dispute_id`, a stored dispute of the active
 /// node, and wait for the answer (15 s, as Mostrix). Whatever the answer
@@ -74,6 +74,18 @@ class DisputeDetail {
   final String? buyerPubkey;
   final String? sellerPubkey;
 
+  /// The parties' reputation when this key took the dispute; `None` when
+  /// the node gave none (a party in full privacy mode) or the take did not
+  /// keep it.
+  final PartyReputation? buyerReputation;
+  final PartyReputation? sellerReputation;
+
+  /// Whether the party trades in full privacy mode (no reputation to
+  /// show); `None` when the take did not keep it (one stored before this
+  /// was kept, or a node whose answer did not say which party is which).
+  final bool? buyerFullPrivacy;
+  final bool? sellerFullPrivacy;
+
   /// Whether the dispute is over (its 38386 is terminal, or this key's own
   /// resolution closed it): the chats are read only, nothing can be
   /// resolved.
@@ -126,6 +138,10 @@ class DisputeDetail {
     this.fee,
     this.buyerPubkey,
     this.sellerPubkey,
+    this.buyerReputation,
+    this.sellerReputation,
+    this.buyerFullPrivacy,
+    this.sellerFullPrivacy,
     required this.isClosed,
     this.resolvedAs,
     this.bondSlash,
@@ -154,6 +170,10 @@ class DisputeDetail {
       fee.hashCode ^
       buyerPubkey.hashCode ^
       sellerPubkey.hashCode ^
+      buyerReputation.hashCode ^
+      sellerReputation.hashCode ^
+      buyerFullPrivacy.hashCode ^
+      sellerFullPrivacy.hashCode ^
       isClosed.hashCode ^
       resolvedAs.hashCode ^
       bondSlash.hashCode ^
@@ -184,6 +204,10 @@ class DisputeDetail {
           fee == other.fee &&
           buyerPubkey == other.buyerPubkey &&
           sellerPubkey == other.sellerPubkey &&
+          buyerReputation == other.buyerReputation &&
+          sellerReputation == other.sellerReputation &&
+          buyerFullPrivacy == other.buyerFullPrivacy &&
+          sellerFullPrivacy == other.sellerFullPrivacy &&
           isClosed == other.isClosed &&
           resolvedAs == other.resolvedAs &&
           bondSlash == other.bondSlash &&
@@ -224,6 +248,43 @@ class InProgressDisputes {
           mostroPubkey == other.mostroPubkey &&
           disputes == other.disputes &&
           closed == other.closed;
+}
+
+/// A party's reputation on the node, as the node gave it when this key took
+/// the dispute (`SolverDisputeInfo`): a snapshot of that moment, which a
+/// re-take reads again. Dart words it (DS-L10N-5).
+class PartyReputation {
+  /// The node's average rating, from 0 to 5. Meaningless when `reviews`
+  /// is 0: the screen then shows no rating.
+  final double rating;
+
+  /// How many ratings the average is built from.
+  final PlatformInt64 reviews;
+
+  /// The UTC day the party started on the node (Unix seconds, the start
+  /// of that day): the node's `since`, or, from a node that does not send
+  /// it, its `operating_days` counted back from the take. `None` when what
+  /// the node sent is not a plausible day: not after the epoch, or after
+  /// the take (a day of clock skew allowed).
+  final PlatformInt64? since;
+
+  const PartyReputation({
+    required this.rating,
+    required this.reviews,
+    this.since,
+  });
+
+  @override
+  int get hashCode => rating.hashCode ^ reviews.hashCode ^ since.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartyReputation &&
+          runtimeType == other.runtimeType &&
+          rating == other.rating &&
+          reviews == other.reviews &&
+          since == other.since;
 }
 
 /// What this key may do on a node (D12), as its answers have shown. A take

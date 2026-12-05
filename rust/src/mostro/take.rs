@@ -31,6 +31,7 @@
 //! (`is_v2_first_contact_protocol_action`).
 
 use mostro_core::dispute::SolverDisputeInfo;
+use mostro_core::user::UserInfo;
 use mostro_core::error::CantDoReason;
 use mostro_core::message::{Action, Message, Payload};
 use nostr_sdk::prelude::*;
@@ -39,7 +40,8 @@ use super::replies::{self, Purpose, Reply, Request};
 use crate::api::disputes::{DisputeStatus, DisputeSummary};
 use crate::api::node_info::ProtocolSupport;
 use crate::api::take::{
-    DisputeDetail, InProgressDisputes, SolverStatus, TakeError, TakeOutcome, TakeResult, TakenDisputeSummary,
+    DisputeDetail, InProgressDisputes, PartyReputation, SolverStatus, TakeError, TakeOutcome, TakeResult,
+    TakenDisputeSummary,
 };
 use crate::disputes::feed::Feed;
 use crate::nostr::publish::{publish, Published};
@@ -185,6 +187,7 @@ pub(crate) fn taken_from(
         .and_then(|row| row.taken.as_ref())
         .filter(|t| t.solver_pubkey == solver && t.order_id.as_deref() == Some(order_id.as_str()));
     let non_empty = |s: &str| (!s.is_empty()).then(|| s.to_string());
+    let (buyer, seller) = parties(info, now);
     TakenDispute {
         solver_pubkey: solver.to_string(),
         taken_at: previous.map_or(now, |t| t.taken_at),
@@ -203,7 +206,72 @@ pub(crate) fn taken_from(
         resolved_as: None,
         bond_slash: None,
         resolved_at: None,
+        buyer_reputation: buyer.reputation,
+        seller_reputation: seller.reputation,
+        buyer_full_privacy: buyer.full_privacy,
+        seller_full_privacy: seller.full_privacy,
     }
+}
+
+/// What the take tells of one party: whether it trades in full privacy mode
+/// and its reputation. Both `None` when not known.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct PartySide {
+    pub full_privacy: Option<bool>,
+    pub reputation: Option<PartyReputation>,
+}
+
+const SECONDS_PER_DAY: i64 = 86_400;
+
+/// The buyer's and the seller's side, from the node's initiator and
+/// counterpart: the initiator is the party whose trade key is
+/// `initiator_pubkey` (mostrod writes the order's buyer or seller key
+/// there). When it is neither party's key (or both's), nothing is known of
+/// either: a guess could show one party's reputation as the other's.
+pub(crate) fn parties(info: &SolverDisputeInfo, now: i64) -> (PartySide, PartySide) {
+    let initiator = PartySide {
+        full_privacy: Some(info.initiator_full_privacy),
+        reputation: info.initiator_info.as_ref().and_then(|u| reputation_of(u, now)),
+    };
+    let counterpart = PartySide {
+        full_privacy: Some(info.counterpart_full_privacy),
+        reputation: info.counterpart_info.as_ref().and_then(|u| reputation_of(u, now)),
+    };
+    let is_initiator = |key: &Option<String>| {
+        !info.initiator_pubkey.is_empty() && key.as_deref() == Some(info.initiator_pubkey.as_str())
+    };
+    match (is_initiator(&info.buyer_pubkey), is_initiator(&info.seller_pubkey)) {
+        (true, false) => (initiator, counterpart),
+        (false, true) => (counterpart, initiator),
+        _ => (PartySide::default(), PartySide::default()),
+    }
+}
+
+/// A `UserInfo` as stored: the rating held to 0–5, a negative count not
+/// taken, and the age as the UTC day the party started (the node's `since`,
+/// or its `operating_days` counted back from `now` when it sends no
+/// `since`), so the stored value does not go stale. A day that is not
+/// plausible (not after the epoch, or after the take with more than a day of
+/// clock skew) is not known: the screen would read "since Jan 1970", a date
+/// to come, or one Dart cannot hold, and the rating and the count stay good.
+fn reputation_of(user: &UserInfo, now: i64) -> Option<PartyReputation> {
+    if !user.rating.is_finite() || user.reviews < 0 {
+        return None;
+    }
+    let since = match user.since {
+        Some(since) => i64::try_from(since).ok(),
+        None => i64::try_from(user.operating_days)
+            .ok()
+            .and_then(|days| days.checked_mul(SECONDS_PER_DAY))
+            .and_then(|back| now.checked_sub(back)),
+    }
+    .filter(|&since| since > 0 && since <= now.saturating_add(SECONDS_PER_DAY))
+    .map(|since| since - since % SECONDS_PER_DAY);
+    Some(PartyReputation {
+        rating: user.rating.clamp(0.0, 5.0),
+        reviews: user.reviews,
+        since,
+    })
 }
 
 /// The NIP-13 difficulty a take must carry on `node`.
@@ -613,6 +681,10 @@ pub(crate) fn detail_of(row: &DisputeRecord, solver: &str) -> Option<DisputeDeta
         fee: taken.fee,
         buyer_pubkey: taken.buyer_pubkey.clone(),
         seller_pubkey: taken.seller_pubkey.clone(),
+        buyer_reputation: taken.buyer_reputation,
+        seller_reputation: taken.seller_reputation,
+        buyer_full_privacy: taken.buyer_full_privacy,
+        seller_full_privacy: taken.seller_full_privacy,
         is_closed: row.status.is_terminal() || taken.resolved_as.is_some(),
         resolved_as: taken.resolved_as,
         bond_slash: taken.bond_slash,
@@ -759,6 +831,170 @@ pub(crate) mod tests {
     }
 
     // ── What is stored ───────────────────────────────────────────────────
+
+    const DAY: i64 = 86_400;
+    /// A take's clock, at noon of a UTC day.
+    const NOW: i64 = 1_700_006_400 + DAY / 2;
+
+    fn user(rating: f64, reviews: i64, operating_days: u64, since: Option<u64>) -> UserInfo {
+        UserInfo {
+            rating,
+            reviews,
+            operating_days,
+            since,
+        }
+    }
+
+    /// The fixture's initiator is the seller (`11…`), the counterpart the
+    /// buyer (`22…`).
+    #[test]
+    fn an_initiating_seller_gets_the_initiators_reputation() {
+        let mut info = info();
+        info.initiator_full_privacy = false;
+        info.counterpart_full_privacy = false;
+        info.initiator_info = Some(user(4.5, 12, 30, Some(1_600_000_000)));
+        info.counterpart_info = Some(user(4.97, 687, 900, Some(1_650_000_000)));
+        let (buyer, seller) = parties(&info, NOW);
+        assert_eq!(buyer.full_privacy, Some(false));
+        assert_eq!(seller.full_privacy, Some(false));
+        let buyer = buyer.reputation.unwrap();
+        let seller = seller.reputation.unwrap();
+        assert_eq!((buyer.rating, buyer.reviews), (4.97, 687));
+        assert_eq!((seller.rating, seller.reviews), (4.5, 12));
+        // `since` is the node's, at the start of its UTC day.
+        assert_eq!(seller.since, Some(1_600_000_000 - 1_600_000_000 % DAY));
+    }
+
+    #[test]
+    fn an_initiating_buyer_gets_the_initiators_reputation() {
+        let mut info = info();
+        info.initiator_pubkey = "22".repeat(32);
+        info.initiator_full_privacy = false;
+        info.counterpart_full_privacy = true;
+        info.initiator_info = Some(user(3.0, 2, 1, Some(1_690_000_000)));
+        let (buyer, seller) = parties(&info, NOW);
+        assert_eq!(buyer.full_privacy, Some(false));
+        assert_eq!(buyer.reputation.unwrap().reviews, 2);
+        assert_eq!(
+            seller,
+            PartySide {
+                full_privacy: Some(true),
+                reputation: None
+            }
+        );
+    }
+
+    /// A key that is neither party's (or a node that names no parties)
+    /// tells nothing: a guess could show one party's reputation as the
+    /// other's.
+    #[test]
+    fn an_initiator_that_is_neither_party_tells_nothing() {
+        let mut info = info();
+        info.initiator_info = Some(user(5.0, 1, 1, None));
+        info.counterpart_info = Some(user(5.0, 1, 1, None));
+        for (initiator, buyer, seller) in [
+            ("33".repeat(32), Some("22".repeat(32)), Some("11".repeat(32))),
+            (String::new(), Some(String::new()), None),
+            ("11".repeat(32), None, None),
+            ("11".repeat(32), Some("11".repeat(32)), Some("11".repeat(32))),
+        ] {
+            info.initiator_pubkey = initiator;
+            info.buyer_pubkey = buyer;
+            info.seller_pubkey = seller;
+            assert_eq!(
+                parties(&info, NOW),
+                (PartySide::default(), PartySide::default())
+            );
+        }
+    }
+
+    /// A node that sends no `since` gives its day count, kept as the day it
+    /// points to, so the stored age does not go stale.
+    #[test]
+    fn without_since_the_age_is_the_day_count_back_from_the_take() {
+        let mut info = info();
+        info.initiator_info = Some(user(4.0, 3, 10, None));
+        let (_, seller) = parties(&info, NOW);
+        assert_eq!(
+            seller.reputation.unwrap().since,
+            Some(NOW - NOW % DAY - 10 * DAY)
+        );
+    }
+
+    /// A day that cannot be (the epoch or before, after the take, past what
+    /// i64 or Dart's DateTime hold) is not known; the rating and the count
+    /// stay. Stored, it would read "since Jan 1970", a date to come, or
+    /// break the detail every time it opens.
+    #[test]
+    fn an_implausible_age_is_not_known() {
+        let mut info = info();
+        for (operating_days, since) in [
+            (0, Some(0)),
+            (0, Some(u64::MAX)),
+            (0, Some(i64::MAX as u64)),
+            (0, Some((NOW + 2 * DAY) as u64)),
+            (u64::MAX, None),
+            (i64::MAX as u64 / 86_400, None),
+            ((NOW / DAY + 1) as u64, None),
+        ] {
+            info.initiator_info = Some(user(4.0, 3, operating_days, since));
+            let reputation = parties(&info, NOW).1.reputation.unwrap();
+            assert_eq!(reputation.since, None, "{operating_days} {since:?}");
+            assert_eq!((reputation.rating, reputation.reviews), (4.0, 3));
+        }
+        // Today, and a node a little ahead of this clock, are plausible.
+        for since in [NOW, NOW + DAY / 4] {
+            info.initiator_info = Some(user(4.0, 3, 0, Some(since as u64)));
+            assert_eq!(
+                parties(&info, NOW).1.reputation.unwrap().since,
+                Some(since - since % DAY)
+            );
+        }
+    }
+
+    #[test]
+    fn a_rating_is_held_to_its_range_and_a_negative_count_is_not_taken() {
+        let mut info = info();
+        info.initiator_info = Some(user(7.5, 3, 1, Some(0)));
+        assert_eq!(parties(&info, NOW).1.reputation.unwrap().rating, 5.0);
+        info.initiator_info = Some(user(-1.0, 3, 1, Some(0)));
+        assert_eq!(parties(&info, NOW).1.reputation.unwrap().rating, 0.0);
+        info.initiator_info = Some(user(4.0, -1, 1, Some(0)));
+        let (_, seller) = parties(&info, NOW);
+        assert_eq!(seller.reputation, None);
+        assert_eq!(seller.full_privacy, Some(false));
+    }
+
+    /// The take keeps both sides, and a re-take reads them again.
+    #[test]
+    fn a_take_keeps_the_parties_and_a_retake_refreshes_them() {
+        let me = "ab".repeat(32);
+        let mut info = info();
+        info.initiator_info = Some(user(4.0, 3, 1, Some(1_600_000_000)));
+        let first = taken_from(&info, &me, None, NOW);
+        assert_eq!(first.seller_reputation.unwrap().reviews, 3);
+        assert_eq!(first.buyer_reputation, None);
+        assert_eq!(first.buyer_full_privacy, Some(true));
+        assert_eq!(first.seller_full_privacy, Some(false));
+
+        let mut row = crate::disputes::tests::row_with(DisputeStatus::InProgress);
+        row.taken = Some(first);
+        info.initiator_info = Some(user(4.2, 4, 1, Some(1_600_000_000)));
+        let again = taken_from(&info, &me, Some(&row), NOW + DAY);
+        assert_eq!(again.taken_at, NOW);
+        assert_eq!(again.seller_reputation.unwrap().reviews, 4);
+
+        let detail = detail_of(
+            &DisputeRecord {
+                taken: Some(again),
+                ..row
+            },
+            &me,
+        )
+        .unwrap();
+        assert_eq!(detail.seller_reputation.unwrap().rating, 4.2);
+        assert_eq!(detail.buyer_full_privacy, Some(true));
+    }
 
     #[test]
     fn the_take_keeps_the_order_data_and_the_key() {

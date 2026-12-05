@@ -283,7 +283,16 @@ TakenDisputeSummary sampleTaken({
           : takenAt + 1800),
 );
 
-/// A dispute's detail, as the core answers it.
+/// A party's reputation with every part long: a four-figure count (grouped
+/// for the locale) and a two-decimal rating, since 1 March 2023 (UTC).
+const sampleReputation = PartyReputation(
+  rating: 4.97,
+  reviews: 1323,
+  since: 1677628800,
+);
+
+/// A dispute's detail, as the core answers it: the buyer with a reputation,
+/// the seller in full privacy mode.
 DisputeDetail sampleDetail({
   String id = '8a0c1e64-0d3b-4c39-9a3e-3a1f1f0f4b2c',
   DisputeStatus status = DisputeStatus.inProgress,
@@ -301,6 +310,10 @@ DisputeDetail sampleDetail({
   String? sellerPubkey =
       'd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeef',
   String node = mostroNodePubkey,
+  PartyReputation? buyerReputation = sampleReputation,
+  PartyReputation? sellerReputation,
+  bool? buyerFullPrivacy = false,
+  bool? sellerFullPrivacy = true,
 }) => DisputeDetail(
   mostroPubkey: node,
   disputeId: id,
@@ -318,6 +331,10 @@ DisputeDetail sampleDetail({
   fee: 750,
   buyerPubkey: buyerPubkey,
   sellerPubkey: sellerPubkey,
+  buyerReputation: buyerReputation,
+  sellerReputation: sellerReputation,
+  buyerFullPrivacy: buyerFullPrivacy,
+  sellerFullPrivacy: sellerFullPrivacy,
   isClosed:
       resolvedAs != null ||
       switch (status) {
